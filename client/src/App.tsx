@@ -341,7 +341,7 @@ const [_error, setError] = useState<string | null>(null);
     form.append('image', file);
 
     try {
-      const { data } = await axios.post('http://localhost:3001/api/analyze', form);
+      const { data } = await axios.post('https://glowdx.onrender.com/api/health', form);
 
       const thumb = await fileToThumbnail(file);
       setReport(data.analysis);
