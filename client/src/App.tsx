@@ -214,7 +214,7 @@ const FAQS = [
   },
 ];
 
-const DEMO_IMAGE_URL = '/images/sample-report.jpg';
+const DEMO_IMAGE_URL = `${import.meta.env.BASE_URL}images/sample-report.jpg`;
 
 const DEMO_REPORT: Analysis = {
   skin_type: 'Normal',
