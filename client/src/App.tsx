@@ -277,7 +277,11 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<Analysis | null>(null);
   const [savedItem, setSavedItem] = useState<HistoryItem | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // Option A: delete it completely
+// const [error, setError] = useState<string | null>(null);
+
+// Option B: keep it but silence TypeScript
+const [_error, setError] = useState<string | null>(null);
   const [friendlyError, setFriendlyError] = useState<{
     code: string;
     title: string;
