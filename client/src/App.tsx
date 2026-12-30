@@ -878,18 +878,18 @@ export default function App() {
             <section id="report-workspace" className="border-b border-black/[0.07] bg-white py-14 sm:py-20">
               <div className="mx-auto max-w-7xl px-5 sm:px-8">
                 {loading && (
-                  <div>
-                    <div className="max-w-lg mx-auto text-center pt-6 pb-2">
-                      <h2 className="font-display text-2xl font-bold mb-1">
-                        Composing your skin dossier…
-                      </h2>
-                      <p className="text-sm text-neutral-500">
-                        Running multi-dimension visual evaluation
-                      </p>
+                    <div>
+                      <div className="max-w-lg mx-auto text-center pt-6 pb-2">
+                        <h2 className="font-display text-2xl font-bold mb-1">
+                          Composing your skin dossier…
+                        </h2>
+                        <p className="text-sm text-neutral-500">
+                          Running multi-dimension visual evaluation
+                        </p>
+                      </div>
+                      <ReportSkeleton />
                     </div>
-                    <ReportSkeleton />
-                  </div>
-                )}
+                  )}
 
                 {report && !loading && (
                   <div className="animate-fade-up">
