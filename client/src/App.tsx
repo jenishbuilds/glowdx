@@ -8,15 +8,15 @@ import SkinTypePage from './pages/SkinTypePage';
 import IngredientsPage from './pages/IngredientsPage';
 import RoutinePage from './pages/RoutinePage';
 import AboutPage from './pages/AboutPage';
+import ReportSkeleton from './components/ReportSkeleton';
 import {
   type Analysis,
   type HistoryItem,
   getHistory,
   saveToHistory,
   fileToThumbnail,
-  getRoute,
-  setRoute,
 } from './state/storage';
+import { readPageFromUrl, pathForPage } from './state/router';
 
 const MARQUEE_ITEMS = [
   'Acne & Papule Mapping',
@@ -257,31 +257,27 @@ type PageName =
   | 'routine'
   | 'about';
 
+const VALID_PAGES: PageName[] = [
+  'home',
+  'report',
+  'legal',
+  'history',
+  'skintype',
+  'ingredients',
+  'routine',
+  'about',
+];
+
 export default function App() {
-  const [page, setPage] = useState<PageName>(() => {
-    const saved = getRoute();
-    const valid: PageName[] = [
-      'home',
-      'report',
-      'legal',
-      'history',
-      'skintype',
-      'ingredients',
-      'routine',
-      'about',
-    ];
-    return (valid.includes(saved as PageName) ? saved : 'home') as PageName;
-  });
+  const [page, setPage] = useState<PageName>(
+    () => readPageFromUrl(VALID_PAGES) as PageName
+  );
 
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<Analysis | null>(null);
   const [savedItem, setSavedItem] = useState<HistoryItem | null>(null);
-  // Option A: delete it completely
-// const [error, setError] = useState<string | null>(null);
-
-// Option B: keep it but silence TypeScript
-const [_error, setError] = useState<string | null>(null);
+  const [_error, setError] = useState<string | null>(null);
   const [friendlyError, setFriendlyError] = useState<{
     code: string;
     title: string;
@@ -296,10 +292,23 @@ const [_error, setError] = useState<string | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [activeStep, setActiveStep] = useState(0);
 
+  // Sync URL with current page + scroll to top
   useEffect(() => {
-    setRoute(page);
+    const target = pathForPage(page);
+    if (window.location.pathname !== target) {
+      window.history.pushState({}, '', target);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [page]);
+
+  // Browser back / forward support
+  useEffect(() => {
+    const onPop = () => {
+      setPage(readPageFromUrl(VALID_PAGES) as PageName);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   // Restore last report + preview on refresh when on report page
   useEffect(() => {
@@ -318,7 +327,6 @@ const [_error, setError] = useState<string | null>(null);
           recommendations: last.recommendations || [],
         });
 
-        // Restore thumbnail preview — works for https URLs and base64 data URLs
         if (last.thumbnail && !last.thumbnail.startsWith('blob:')) {
           setPreview(last.thumbnail);
         }
@@ -399,10 +407,6 @@ const [_error, setError] = useState<string | null>(null);
     [runAnalysis]
   );
 
-  /**
-   * Demo report now uses a real HTTPS image URL so it survives refresh
-   * and is stored as the thumbnail in history.
-   */
   const loadDemo = () => {
     setError(null);
     setFriendlyError(null);
@@ -446,7 +450,6 @@ const [_error, setError] = useState<string | null>(null);
     try {
       localStorage.removeItem('glowdx_history_v1');
       localStorage.removeItem('glowdx_routine_v1');
-      localStorage.removeItem('glowdx_route_v1');
       setReport(null);
       setPreview(null);
       setSavedItem(null);
@@ -495,7 +498,7 @@ const [_error, setError] = useState<string | null>(null);
       <header className="sticky top-0 z-50 border-b border-black/[0.07] bg-[#FAF9F6]/85 backdrop-blur-xl">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 h-16 flex items-center justify-between">
           <a
-            href="#"
+            href={pathForPage('home')}
             onClick={(e) => {
               e.preventDefault();
               goHome();
@@ -515,9 +518,13 @@ const [_error, setError] = useState<string | null>(null);
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-neutral-600">
             {navLinks.map((l) => (
-              <button
+              <a
                 key={l.page}
-                onClick={() => setPage(l.page)}
+                href={pathForPage(l.page)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setPage(l.page);
+                }}
                 className={`transition cursor-pointer ${
                   page === l.page
                     ? 'text-[#0B1210] font-semibold'
@@ -525,18 +532,22 @@ const [_error, setError] = useState<string | null>(null);
                 }`}
               >
                 {l.label}
-              </button>
+              </a>
             ))}
           </nav>
 
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => setPage('report')}
+            <a
+              href={pathForPage('report')}
+              onClick={(e) => {
+                e.preventDefault();
+                setPage('report');
+              }}
               className="hidden sm:inline-flex items-center gap-2 bg-[#0F3D2E] text-white text-sm font-semibold px-4 py-2.5 rounded-full hover:bg-[#16523E] transition shadow-sm cursor-pointer"
             >
               <span>Report</span>
               <span>→</span>
-            </button>
+            </a>
             <button
               onClick={() => setMobileMenu(!mobileMenu)}
               className="md:hidden p-2 rounded-lg border border-black/10 text-neutral-800"
@@ -550,26 +561,30 @@ const [_error, setError] = useState<string | null>(null);
         {mobileMenu && (
           <div className="md:hidden border-t border-black/10 bg-[#FAF9F6] px-6 py-4 space-y-3 text-sm font-medium">
             {navLinks.map((l) => (
-              <button
+              <a
                 key={l.page}
-                onClick={() => {
+                href={pathForPage(l.page)}
+                onClick={(e) => {
+                  e.preventDefault();
                   setPage(l.page);
                   setMobileMenu(false);
                 }}
                 className="block w-full text-left py-1.5 cursor-pointer"
               >
                 {l.label}
-              </button>
+              </a>
             ))}
-            <button
-              onClick={() => {
+            <a
+              href={pathForPage('legal')}
+              onClick={(e) => {
+                e.preventDefault();
                 setPage('legal');
                 setMobileMenu(false);
               }}
               className="block w-full text-left py-1.5 cursor-pointer text-neutral-500"
             >
               Legal
-            </button>
+            </a>
           </div>
         )}
       </header>
@@ -718,7 +733,7 @@ const [_error, setError] = useState<string | null>(null);
                           </p>
 
                           <span className="inline-flex items-center gap-2 bg-[#0F3D2E] text-white text-xs font-semibold px-4 py-2 rounded-full">
-                          Choose Photo
+                            Choose Photo
                           </span>
 
                           <span className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-[#0F3D2E]/40" />
@@ -863,10 +878,16 @@ const [_error, setError] = useState<string | null>(null);
             <section id="report-workspace" className="border-b border-black/[0.07] bg-white py-14 sm:py-20">
               <div className="mx-auto max-w-7xl px-5 sm:px-8">
                 {loading && (
-                  <div className="max-w-lg mx-auto text-center py-10">
-                    <div className="w-14 h-14 rounded-full border-2 border-[#0F3D2E] border-t-transparent animate-spin mx-auto mb-4" />
-                    <h2 className="font-display text-2xl font-bold mb-1">Composing your skin dossier…</h2>
-                    <p className="text-sm text-neutral-500">Running multi-dimension visual evaluation</p>
+                  <div>
+                    <div className="max-w-lg mx-auto text-center pt-6 pb-2">
+                      <h2 className="font-display text-2xl font-bold mb-1">
+                        Composing your skin dossier…
+                      </h2>
+                      <p className="text-sm text-neutral-500">
+                        Running multi-dimension visual evaluation
+                      </p>
+                    </div>
+                    <ReportSkeleton />
                   </div>
                 )}
 
@@ -1700,12 +1721,16 @@ const [_error, setError] = useState<string | null>(null);
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-white/55">
-            <button
-              onClick={() => setPage('legal')}
+            <a
+              href={pathForPage('legal')}
+              onClick={(e) => {
+                e.preventDefault();
+                setPage('legal');
+              }}
               className="hover:text-white transition cursor-pointer"
             >
               Privacy · Terms · Disclaimer
-            </button>
+            </a>
             <span className="w-px h-3 bg-white/15" />
             <button
               onClick={clearAllLocal}

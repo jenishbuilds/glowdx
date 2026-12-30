@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Analysis, HistoryItem } from '../state/storage';
+import ReportSkeleton from '../components/ReportSkeleton';
 
 interface Props {
   report: Analysis | null;
